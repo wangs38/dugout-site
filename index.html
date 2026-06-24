@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dugout — The team manager built for baseball.</title>
+<meta name="description" content="Roster, lineups, scoring, walk-up songs, schedule, and team chat — all in one app for coaches, parents, and players." />
+<style>
+  :root {
+    --bg: #0f172a;
+    --bg-2: #1e293b;
+    --bg-3: #0a1120;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --dim: #475569;
+    --accent: #f59e0b;
+    --accent-dim: #f59e0b22;
+    --red: #dc2626;
+    --green: #22c55e;
+    --border: #334155;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  /* ── Nav ────────────────────────────────── */
+  nav {
+    position: sticky; top: 0;
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    z-index: 100;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 900; letter-spacing: 4px; font-size: 16px; color: var(--accent);
+  }
+  .logo-mark {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--accent); color: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 18px;
+    position: relative;
+  }
+  .logo-mark::before {
+    content: '';
+    position: absolute; left: 6px; top: 4px; bottom: 4px;
+    width: 2px;
+    background-image: linear-gradient(to bottom, var(--red) 0, var(--red) 4px, transparent 4px, transparent 8px);
+    background-size: 2px 8px;
+  }
+  .logo-mark::after {
+    content: '';
+    position: absolute; right: 6px; top: 8px; bottom: 8px;
+    width: 2px;
+    background-image: linear-gradient(to bottom, var(--red) 0, var(--red) 4px, transparent 4px, transparent 8px);
+    background-size: 2px 8px;
+  }
+  nav .links { display: flex; gap: 32px; font-size: 14px; color: var(--muted); }
+  nav .links a:hover { color: var(--accent); }
+  nav .cta {
+    background: var(--accent); color: var(--bg);
+    padding: 8px 18px; border-radius: 8px;
+    font-weight: 900; font-size: 13px; letter-spacing: 1px;
+    transition: transform 0.15s;
+  }
+  nav .cta:hover { transform: translateY(-1px); }
+
+  /* ── Hero ───────────────────────────────── */
+  .hero {
+    padding: 80px 24px 60px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(245, 158, 11, 0.08) 0%, transparent 50%),
+      radial-gradient(circle at 80% 70%, rgba(34, 197, 94, 0.05) 0%, transparent 50%);
+    pointer-events: none;
+  }
+  .stitches {
+    position: absolute;
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    border: 1px solid rgba(245, 158, 11, 0.1);
+    pointer-events: none;
+  }
+  .stitches::before, .stitches::after {
+    content: '';
+    position: absolute; left: 50%; transform: translateX(-50%);
+    width: 480px; height: 1px;
+    background-image: linear-gradient(to right, var(--accent) 0 8px, transparent 8px 16px);
+    background-size: 16px 1px;
+    opacity: 0.15;
+  }
+  .stitches::before { top: 20%; transform: translateX(-50%) rotate(-15deg); }
+  .stitches::after { bottom: 20%; transform: translateX(-50%) rotate(15deg); }
+
+  .eyebrow {
+    display: inline-block;
+    color: var(--accent);
+    font-size: 11px; font-weight: 900; letter-spacing: 4px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    padding: 6px 14px; border-radius: 999px;
+    margin-bottom: 24px;
+    position: relative; z-index: 1;
+  }
+  h1 {
+    font-size: clamp(36px, 7vw, 72px);
+    font-weight: 900;
+    letter-spacing: -1.5px;
+    line-height: 1.05;
+    margin-bottom: 20px;
+    position: relative; z-index: 1;
+  }
+  h1 .accent { color: var(--accent); }
+  h1 .strike {
+    position: relative; display: inline-block;
+  }
+  h1 .strike::after {
+    content: '';
+    position: absolute; left: -4px; right: -4px; top: 50%;
+    height: 6px; background: var(--red); transform: rotate(-3deg);
+  }
+  .hero p.lead {
+    color: var(--muted);
+    font-size: 18px;
+    max-width: 640px;
+    margin: 0 auto 36px;
+    position: relative; z-index: 1;
+  }
+  .hero-cta {
+    display: inline-flex; gap: 12px;
+    position: relative; z-index: 1;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .btn-primary, .btn-secondary {
+    padding: 14px 28px; border-radius: 10px;
+    font-weight: 900; font-size: 14px; letter-spacing: 1.5px;
+    transition: transform 0.15s, background 0.15s;
+    border: 2px solid transparent;
+  }
+  .btn-primary {
+    background: var(--accent); color: var(--bg);
+  }
+  .btn-primary:hover { transform: translateY(-2px); }
+  .btn-secondary {
+    background: transparent; color: var(--text);
+    border-color: var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Phone showcase ─────────────────────── */
+  .phones {
+    padding: 0 24px 80px;
+    display: flex; gap: 24px; justify-content: center; align-items: flex-end;
+    flex-wrap: wrap;
+  }
+  .phone {
+    width: 240px; height: 480px;
+    background: var(--bg-3);
+    border: 3px solid var(--border);
+    border-radius: 32px;
+    padding: 14px;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  }
+  .phone:nth-child(1) { transform: rotate(-3deg); }
+  .phone:nth-child(3) { transform: rotate(3deg); }
+  .phone-notch {
+    width: 80px; height: 5px;
+    background: var(--bg);
+    border-radius: 4px;
+    margin: 4px auto 14px;
+  }
+  .phone-content {
+    background: var(--bg);
+    border-radius: 18px; height: calc(100% - 30px);
+    padding: 12px;
+    overflow: hidden;
+  }
+
+  /* Phone 1: Home/Live game */
+  .live-card {
+    background: var(--bg-2);
+    border: 2px solid var(--red);
+    border-radius: 12px;
+    padding: 10px; margin-bottom: 10px;
+  }
+  .live-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .live-dot { width: 6px; height: 6px; border-radius: 4px; background: var(--red); }
+  .live-tag { color: var(--red); font-size: 8px; font-weight: 900; letter-spacing: 1.5px; flex: 1; }
+  .live-inning { color: var(--accent); font-size: 9px; font-weight: 900; }
+  .score-row { display: flex; align-items: center; gap: 8px; }
+  .team-side { flex: 1; text-align: center; }
+  .team-name { color: var(--muted); font-size: 9px; font-weight: 700; }
+  .team-score { color: var(--text); font-size: 32px; font-weight: 900; }
+
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+  .stat-card {
+    background: var(--bg-2); border-radius: 10px; padding: 10px; text-align: center;
+  }
+  .stat-num { color: var(--accent); font-size: 22px; font-weight: 900; }
+  .stat-label { color: var(--muted); font-size: 8px; font-weight: 700; letter-spacing: 1.5px; margin-top: 2px; }
+
+  /* Phone 2: Field planner */
+  .field-bg {
+    background: #1a5e3a;
+    border-radius: 12px;
+    height: 240px;
+    position: relative;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  .field-diamond {
+    position: absolute;
+    left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 120px; height: 120px; background: #a86b3c;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+  .pin {
+    position: absolute;
+    width: 28px; height: 28px; border-radius: 14px;
+    background: var(--accent);
+    color: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 900;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+  .pin.p { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+  .pin.ss { top: 38%; left: 38%; }
+  .pin.lf { top: 18%; left: 18%; }
+  .pin.cf { top: 10%; left: 50%; transform: translateX(-50%); }
+  .pin.rf { top: 18%; right: 18%; }
+  .pin.first { top: 50%; right: 26%; }
+  .pin.third { top: 50%; left: 26%; }
+  .pin.catcher { bottom: 14%; left: 50%; transform: translateX(-50%); background: var(--bg-2); color: var(--accent); border: 2px solid var(--accent); }
+
+  /* Phone 3: Walk-up */
+  .batter-card {
+    background: var(--bg-2); border: 2px solid var(--accent);
+    border-radius: 14px; padding: 16px; text-align: center; margin-bottom: 10px;
+  }
+  .batter-label { color: var(--accent); font-size: 8px; font-weight: 900; letter-spacing: 2px; }
+  .batter-num { color: var(--muted); font-size: 18px; font-weight: 900; margin: 4px 0 0; }
+  .batter-name { color: var(--text); font-size: 22px; font-weight: 900; line-height: 1.1; }
+  .song { color: var(--muted); font-size: 9px; margin-top: 6px; }
+  .controls { display: flex; gap: 6px; margin-bottom: 10px; }
+  .play-btn { flex: 2; background: var(--green); color: #000; padding: 14px; border-radius: 10px; text-align: center; font-weight: 900; font-size: 11px; }
+  .next-btn { flex: 1; background: var(--bg-2); color: var(--text); padding: 14px; border-radius: 10px; text-align: center; font-weight: 700; font-size: 10px; border: 1px solid var(--border); }
+  .crowd-btn { background: var(--bg-2); border: 1px solid var(--border); padding: 10px; text-align: center; color: var(--text); border-radius: 10px; font-size: 10px; font-weight: 700; }
+
+  /* ── Features ───────────────────────────── */
+  .section { padding: 100px 24px; }
+  .section-header { text-align: center; max-width: 720px; margin: 0 auto 60px; }
+  .section-eyebrow {
+    color: var(--accent); font-size: 11px; font-weight: 900; letter-spacing: 4px;
+    margin-bottom: 14px;
+  }
+  .section-title {
+    font-size: clamp(28px, 5vw, 48px); font-weight: 900;
+    letter-spacing: -0.5px; line-height: 1.1; margin-bottom: 18px;
+  }
+  .section-sub {
+    color: var(--muted); font-size: 17px; max-width: 580px; margin: 0 auto;
+  }
+
+  .features {
+    max-width: 1100px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+  }
+  .feature {
+    background: var(--bg);
+    padding: 36px 28px;
+    transition: background 0.2s;
+    position: relative;
+  }
+  .feature:hover { background: var(--bg-2); }
+  .feature-icon {
+    width: 48px; height: 48px;
+    background: var(--accent-dim); color: var(--accent);
+    border: 2px solid var(--accent);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    margin-bottom: 18px;
+  }
+  .feature h3 { font-size: 19px; font-weight: 900; margin-bottom: 8px; }
+  .feature p { color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+  /* ── The walkup story ──────────────────── */
+  .walkup-hero {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    padding: 100px 24px;
+    position: relative;
+    overflow: hidden;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .walkup-grid {
+    max-width: 1100px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 60px;
+    align-items: center;
+  }
+  .walkup-quote {
+    font-size: clamp(24px, 3.5vw, 36px); font-weight: 900;
+    line-height: 1.2; margin-bottom: 20px;
+  }
+  .walkup-quote .accent { color: var(--accent); }
+  .vinyl {
+    width: 280px; height: 280px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, var(--accent) 18%, var(--bg) 18.5%, var(--bg) 22%, var(--accent-dim) 22.5%, var(--accent-dim) 23%, var(--bg) 23.5%, var(--bg) 100%);
+    margin: 0 auto;
+    position: relative;
+    border: 4px solid var(--bg-2);
+    animation: spin 12s linear infinite;
+  }
+  .vinyl::after {
+    content: '⚾';
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    font-size: 32px;
+  }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  /* ── Download ────────────────────────────── */
+  .download {
+    background: var(--bg-3);
+    padding: 100px 24px;
+    text-align: center;
+    border-top: 1px solid var(--border);
+  }
+  .download-grid {
+    max-width: 720px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+    margin-top: 50px;
+  }
+  .download-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 30px 24px;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .download-card:hover { border-color: var(--accent); transform: translateY(-4px); }
+  .qr-frame {
+    width: 180px; height: 180px;
+    background: #fff;
+    border-radius: 14px;
+    padding: 8px;
+    margin: 0 auto 20px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .qr-frame img { width: 100%; height: 100%; display: block; }
+  .store-label {
+    color: var(--muted); font-size: 10px; font-weight: 900; letter-spacing: 3px;
+    margin-bottom: 8px;
+  }
+  .store-name {
+    font-size: 20px; font-weight: 900; margin-bottom: 4px;
+  }
+  .store-sub { color: var(--muted); font-size: 12px; }
+
+  /* ── Footer ───────────────────────────────── */
+  footer {
+    padding: 50px 24px;
+    text-align: center;
+    color: var(--dim);
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+  }
+  footer .stitch-divider {
+    width: 200px; height: 1px;
+    background-image: linear-gradient(to right, var(--accent) 0 10px, transparent 10px 20px);
+    background-size: 20px 1px;
+    margin: 0 auto 18px;
+  }
+
+  @media (max-width: 720px) {
+    .walkup-grid { grid-template-columns: 1fr; gap: 30px; }
+    .vinyl { width: 200px; height: 200px; }
+    nav .links { display: none; }
+    .download-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">
+    <div class="logo-mark">D</div>
+    DUGOUT
+  </div>
+  <div class="links">
+    <a href="#features">Features</a>
+    <a href="#walkup">Walk Up</a>
+    <a href="#download">Download</a>
+  </div>
+  <a href="#download" class="cta">Get the app</a>
+</nav>
+
+<section class="hero">
+  <div class="stitches"></div>
+  <div class="eyebrow">⚾ FOR YOUTH BASEBALL TEAMS</div>
+  <h1>
+    Coach the team.<br/>
+    Don't <span class="strike">juggle</span> <span class="accent">five apps.</span>
+  </h1>
+  <p class="lead">
+    Roster, lineups, live scoring, schedule, group chat, and walk-up songs —
+    Dugout pulls it all into one place so coaches, parents, and players stay on the same page.
+  </p>
+  <div class="hero-cta">
+    <a href="#download" class="btn-primary">DOWNLOAD FREE</a>
+    <a href="#features" class="btn-secondary">SEE FEATURES ↓</a>
+  </div>
+</section>
+
+<section class="phones">
+  <!-- Phone 1: Home with live score -->
+  <div class="phone">
+    <div class="phone-notch"></div>
+    <div class="phone-content">
+      <div style="text-align:center; padding: 16px 0 10px;">
+        <div style="width: 56px; height: 56px; border-radius: 28px; background: var(--bg-2); margin: 0 auto 6px; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 22px;">⚾</div>
+        <div style="color: var(--muted); font-size: 10px;">Good afternoon,</div>
+        <div style="color: var(--text); font-size: 18px; font-weight: 900;">Coach Stan</div>
+        <div style="color: var(--accent); font-size: 9px; font-weight: 900; letter-spacing: 2px; margin-top: 2px;">U13 SHARKS</div>
+      </div>
+
+      <div class="live-card">
+        <div class="live-row">
+          <div class="live-dot"></div>
+          <span class="live-tag">LIVE NOW</span>
+          <span class="live-inning">▲ TOP 4th</span>
+        </div>
+        <div class="score-row">
+          <div class="team-side">
+            <div class="team-name">Eagles</div>
+            <div class="team-score">2</div>
+          </div>
+          <span style="color: var(--muted);">—</span>
+          <div class="team-side">
+            <div class="team-name">Sharks</div>
+            <div class="team-score">3</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-num">12</div>
+          <div class="stat-label">PLAYERS</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">8</div>
+          <div class="stat-label">UPCOMING</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phone 2: Field Planner -->
+  <div class="phone">
+    <div class="phone-notch"></div>
+    <div class="phone-content">
+      <div style="color: var(--accent); font-size: 12px; font-weight: 900; letter-spacing: 3px; text-align: center; padding: 14px 0 6px;">FIELD PLANNER</div>
+      <div style="color: var(--muted); font-size: 9px; text-align: center; margin-bottom: 6px;">Tap a position to assign a player</div>
+
+      <div class="field-bg">
+        <div class="field-diamond"></div>
+        <div class="pin lf">LF</div>
+        <div class="pin cf">CF</div>
+        <div class="pin rf">RF</div>
+        <div class="pin ss">SS</div>
+        <div class="pin third">3B</div>
+        <div class="pin first">1B</div>
+        <div class="pin p">P</div>
+        <div class="pin catcher">C</div>
+      </div>
+
+      <div style="margin-top: 10px; font-size: 9px; color: var(--muted); font-weight: 900; letter-spacing: 2px;">UNASSIGNED (3)</div>
+      <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px;">
+        <div style="background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; padding: 4px 8px; font-size: 9px;">#5 Smith</div>
+        <div style="background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; padding: 4px 8px; font-size: 9px;">#14 Patel</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phone 3: Walk Up -->
+  <div class="phone">
+    <div class="phone-notch"></div>
+    <div class="phone-content">
+      <div style="color: var(--accent); font-size: 12px; font-weight: 900; letter-spacing: 3px; text-align: center; padding: 14px 0 10px;">WALK UP</div>
+
+      <div class="batter-card">
+        <div class="batter-label">NOW BATTING</div>
+        <div class="batter-num">#7</div>
+        <div class="batter-name">Tommy<br/>Rodriguez</div>
+        <div class="song">Enter Sandman · Metallica</div>
+      </div>
+
+      <div class="controls">
+        <div class="play-btn">▶ PLAY</div>
+        <div class="next-btn">NEXT ▶▶</div>
+      </div>
+      <div class="crowd-btn">📣 CROWD NOISE</div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="section-header">
+    <div class="section-eyebrow">EVERYTHING IN ONE APP</div>
+    <h2 class="section-title">Built for the way teams actually run.</h2>
+    <p class="section-sub">
+      Roster invites, scoring at the field, group chat in the stands, walkup songs at the plate.
+      We built every feature because a coach we know was sick of switching apps.
+    </p>
+  </div>
+
+  <div class="features">
+    <div class="feature">
+      <div class="feature-icon">📋</div>
+      <h3>Roster &amp; Invites</h3>
+      <p>Coach builds the roster, hands out a code. Parents claim their kid, no email gymnastics. One account, multiple kids supported.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🏟️</div>
+      <h3>Live Scoring</h3>
+      <p>One-tap inning, outs, runs. Designed for one-handed use in the stands. Everyone on the team sees the score in real time.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">📅</div>
+      <h3>Schedule</h3>
+      <p>Drop in games, practices, and team socials. Bulk paste a season schedule. Reminders before every event with Google Maps directions.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">💬</div>
+      <h3>Team Chat &amp; DMs</h3>
+      <p>Broadcast to the whole team or message a specific parent privately. Push notifications keep everyone in the loop.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🎯</div>
+      <h3>Field Planner</h3>
+      <p>Drag and drop positions on a real field diagram. Rate each player at each position. Notes stay with the player season over season.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🎵</div>
+      <h3>Walk-Up Songs</h3>
+      <p>Pump-up music for every batter, with a real AI announcer reading their name. Powered by Spotify Premium.</p>
+    </div>
+  </div>
+</section>
+
+<section class="walkup-hero" id="walkup">
+  <div class="walkup-grid">
+    <div>
+      <div class="section-eyebrow">THE FAVORITE FEATURE</div>
+      <div class="walkup-quote">
+        Every kid gets a <span class="accent">walk-up song.</span><br/>
+        Just like the big leagues.
+      </div>
+      <p style="color: var(--muted); font-size: 16px; margin-bottom: 24px;">
+        Pick a track from Spotify. Set the start time. We use an AI voice to announce
+        "Now batting, number seven... Tommy Rodriguez!" — then the song kicks in.
+        Kids never forget their first walk-up.
+      </p>
+      <div style="display: flex; gap: 14px; font-size: 12px; color: var(--muted);">
+        <div>✓ Spotify integration</div>
+        <div>✓ Custom announcer voice</div>
+        <div>✓ Crowd noise button</div>
+      </div>
+    </div>
+    <div style="text-align: center;">
+      <div class="vinyl"></div>
+    </div>
+  </div>
+</section>
+
+<section class="download" id="download">
+  <div class="section-eyebrow">GET DUGOUT</div>
+  <h2 class="section-title">Free for your whole team.</h2>
+  <p class="section-sub">Scan with your phone or tap the badge below.</p>
+
+  <div class="download-grid">
+    <div class="download-card">
+      <div class="qr-frame">
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.personal.dugout&color=0f172a&bgcolor=ffffff" alt="Google Play QR" />
+      </div>
+      <div class="store-label">GET IT ON</div>
+      <div class="store-name">Google Play</div>
+      <div class="store-sub">Android 8.0+</div>
+    </div>
+    <div class="download-card">
+      <div class="qr-frame">
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Fapps.apple.com%2Fapp%2Fdugout&color=0f172a&bgcolor=ffffff" alt="App Store QR" />
+      </div>
+      <div class="store-label">DOWNLOAD ON THE</div>
+      <div class="store-name">App Store</div>
+      <div class="store-sub">iOS 15+</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="stitch-divider"></div>
+  <div>Dugout — Team Manager · Built for ball families</div>
+  <div style="margin-top: 8px; color: var(--dim);">© 2026 · <a href="mailto:support@dugoutapp.example" style="color: var(--muted);">support@dugoutapp.example</a></div>
+</footer>
+
+</body>
+</html>
